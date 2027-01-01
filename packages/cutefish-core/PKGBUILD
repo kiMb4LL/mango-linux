@@ -1,0 +1,43 @@
+# Experimental independent Arch port; upstream is pinned by full Git commit.
+pkgname=cutefish-core
+pkgver=1.0.r1798383682
+pkgrel=2
+pkgdesc='Cutefish session and system services'
+arch=(x86_64)
+url=https://github.com/cutefishos/cutefish-core
+options=(!debug)
+license=(BSD-3-Clause)
+depends=(cutefish-toolkit cutefish-framework accountsservice acl polkit gsettings-desktop-schemas wayland ffmpeg libva libdrm mesa systemd-libs fontconfig icu libpipewire xdg-user-dirs)
+makedepends=(git cmake ninja pkgconf gettext wayland-protocols)
+source=("upstream::git+https://github.com/cutefishos/cutefish-core.git#commit=5db7496e881c5856eef68b04cd3fad52613eb035" ac-keep-awake-default.patch)
+sha256sums=(SKIP '19564e531fb43a578175a1e79035c565f5422200a39e175e1591057bb3cf63e7')
+optdepends=('packagekit: optional original Cutefish software-update page; do not run concurrently with pacman' 'fprintd: fingerprint authentication')
+
+prepare() {
+  cd "$srcdir/upstream"
+  patch -Np1 -i "$srcdir/ac-keep-awake-default.patch"
+}
+
+build() {
+  export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
+  cmake -S "$srcdir/upstream" -B "$srcdir/build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib \
+    -DCMAKE_INSTALL_SYSCONFDIR=/etc -DCMAKE_INSTALL_LOCALSTATEDIR=/var \
+    -DBUILD_TESTING=OFF
+  cmake --build "$srcdir/build" --parallel "$CMAKE_BUILD_PARALLEL_LEVEL"
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+  # Keep host-wide font and portal overrides out of this side-by-side build.
+  # Preserve examples in package docs for the future dedicated ISO.
+  install -d "$pkgdir/usr/share/doc/$pkgname/host-overrides"
+  for f in "$pkgdir/etc/fonts/conf.d/56-cutefish-sans.conf" "$pkgdir/usr/lib/systemd/user/xdg-document-portal.service.d/cutefish-session.conf"; do
+    if [[ -f "$f" ]]; then mv "$f" "$pkgdir/usr/share/doc/$pkgname/host-overrides/$(basename "$f")"; fi
+  done
+  for f in "$srcdir/upstream"/LICENSE* "$srcdir/upstream"/COPYING*; do
+    [[ -f "$f" ]] || continue
+    install -Dm644 "$f" "$pkgdir/usr/share/licenses/$pkgname/$(basename "$f")"
+  done
+}
