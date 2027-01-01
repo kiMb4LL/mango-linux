@@ -1,0 +1,11 @@
+--- a/cutefish-services/power/powermanager.cpp
++++ b/cutefish-services/power/powermanager.cpp
+@@ -72,7 +72,7 @@
+     const std::string group = s_powerGroup;
+     m_batteryScreenOff = readTimeout(m_settings, group + "BatteryScreenOff", 300);
+     m_acScreenOff = readTimeout(m_settings, group + "ACScreenOff", 1200);
+-    m_acPreventSleep = m_settings.boolValue(group + "ACPreventSleep", false);
++    m_acPreventSleep = m_settings.boolValue(group + "ACPreventSleep", true);
+ }
+ 
+ void PowerManager::applyPolicy()
