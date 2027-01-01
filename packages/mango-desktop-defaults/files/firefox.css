@@ -1,0 +1,44 @@
+
+
+/* BEGIN Cutefish window controls — Firefox only */
+@-moz-document url-prefix("chrome://browser/content/browser.") {
+  .titlebar-buttonbox {
+    margin-inline-start: 5px !important;
+  }
+  .titlebar-buttonbox .titlebar-button {
+    appearance: none !important;
+    min-width: 22px !important;
+    width: 22px !important;
+    max-width: 22px !important;
+    padding-inline: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    background-image: radial-gradient(circle, var(--cutefish-control-color) 0 6px, transparent 6.8px) !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 14px 14px !important;
+    color: #252525 !important;
+    fill: currentColor !important;
+  }
+  .titlebar-buttonbox .titlebar-close { --cutefish-control-color: #e56c79; }
+  .titlebar-buttonbox .titlebar-min { --cutefish-control-color: #f0bf58; }
+  .titlebar-buttonbox :is(.titlebar-max, .titlebar-restore) { --cutefish-control-color: #4ab990; }
+  .titlebar-buttonbox .titlebar-button > .toolbarbutton-icon {
+    opacity: 0 !important;
+    width: 9px !important;
+    height: 9px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+  .titlebar-buttonbox:hover .titlebar-button > .toolbarbutton-icon,
+  .titlebar-buttonbox .titlebar-button:focus-visible > .toolbarbutton-icon {
+    opacity: 1 !important;
+  }
+  .titlebar-buttonbox .titlebar-button:active { filter: brightness(.83); }
+  :root:-moz-window-inactive .titlebar-buttonbox:not(:hover) .titlebar-button {
+    filter: saturate(.55) brightness(.9);
+  }
+}
+/* END Cutefish window controls */

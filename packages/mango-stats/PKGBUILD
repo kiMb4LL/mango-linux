@@ -1,0 +1,25 @@
+pkgname=mango-stats
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Native Cutefish menubar CPU, memory, GPU and network monitor'
+arch=(x86_64)
+url=https://github.com/kiMb4LL/mango-linux
+license=(MIT)
+depends=(cutefish-toolkit util-linux gcc-libs)
+makedepends=(cmake ninja)
+optdepends=('cutefish-system-monitor: open the monitor by clicking the status item')
+source=(main.cpp CMakeLists.txt mango-stats-start mango-stats.desktop LICENSE)
+sha256sums=('13ada7ae28c1611672b8397afde5b202684ea6b216cc6e756472fe89548d6e0d' 'bcd02aa4bf287486aa4b617dcd9db1a8f272c7056110b12d28b9eb7530eaeaa3' '923cc48b19831fdfda6593fc5f4c6bf921e26a169a04fca941bf5c2397c82bd6' '5a28f970e3dd6fb802aab600259812b7128e6d20124d951a8bbd2223fbd05e18' 'fb05340f6be6597c6d77d60c1260fbe96d3f390385ce22969b144c3bb21c2725')
+build() {
+  cmake -S "$srcdir" -B "$srcdir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$srcdir/build"
+}
+check() {
+  "$srcdir/build/mango-stats" --sample
+}
+package() {
+  install -Dm755 "$srcdir/build/mango-stats" "$pkgdir/usr/bin/mango-stats"
+  install -Dm755 "$srcdir/mango-stats-start" "$pkgdir/usr/bin/mango-stats-start"
+  install -Dm644 "$srcdir/mango-stats.desktop" "$pkgdir/etc/xdg/autostart/mango-stats.desktop"
+  install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,24 @@
+# Mango desktop integration
+
+These are the settings qualified interactively on the CachyOS/Cutefish workstation on 2027-01-01. The public source repository currently contains package recipes, not the complete ISO builder. Include `profiles/desktop-packages.txt` in the next candidate's reviewed package manifest; build and sign using the existing Mango release procedure. No signed release or updated ISO is implied by this commit.
+
+## Native Mango Stats
+The native Cutefish StatusItem displays CPU, RAM, GPU utilization and receive/transmit throughput. CPU/RAM/GPU have icons; traffic has arrows only. The family follows the toolkit theme live. The 10 pt / regular styling matches the clock; widths expand if the text requires it. GPU utilization uses the Linux DRM gpu_busy_percent interface when available and otherwise displays a dash. Network selection follows the default route. A click opens the native system monitor. Autostart is Cutefish-only, with a session lock. No root privileges are needed.
+
+## Desktop defaults
+- WhiteSur Dark GTK3, Cutefish icons and left close/minimize/maximize controls. The theme is pinned to the tested upstream Git revision (MIT). No Apple font files, personal wallpaper, account data or proprietary assets are shipped. Cutefish controls the system font.
+- First Cutefish login runs the user defaults helper, saves previous editable files under `$XDG_STATE_HOME/mango-desktop/backups` (defaults to ~/.local/state), and records completion. Existing shortcut assignments are preserved. For manual application run `mango-desktop-setup --apply` after installing the optional applications. Log out/in after changing the compositor shortcut. To additionally opt into the unsupported-by-libadwaita GTK4 override, use `mango-desktop-setup --apply --gtk4`; GTK4 app updates can break themes.
+- Firefox uses a narrowly scoped userChrome stylesheet, the legacy stylesheet preference and the native left-side layout. Existing user styles are preserved outside the managed block. Profiles are revisited on login or via `mango-desktop-setup --firefox-only` after a profile is created. Restart Firefox.
+- Spotify: the per-user desktop override changes only the visible app name to Spotify. No client patch.
+- Steam stays untouched, following the rollback on the workstation.
+
+## Optional Albert
+Install a compatible, unmodified Albert package from a trusted source (35.2.0 was tested). The helper supplies the compact widgetsboxmodel preferences, no tray, no telemetry, XWayland startup and a native Meta+Space shortcut, provided that shortcut is free. The local Qt6 workaround for the source build was adding the missing `#include <QFileInfo>` in `src/icon/filetypeicon.cpp` after extraction. Albert v1.1 license allows personal modification but only redistribution without modification: do not ship the locally patched Albert binary or modified source in Mango's public packages. Prefer upstream fixes or obtain permission first. Users may build locally with makepkg under their own license rights; do not disable repository signature checking. Close Albert before manually applying defaults.
+
+## Optional ChatGPT native title bar
+The tested local ChatGPT Linux build was 26.1218.102019-1. The standalone `tools/patch-chatgpt-native.py` reproduces the local native-titlebar change only when the exact original SHA-256 matches. It stores a backup and verifies the patched hash. No proprietary bundle or source is distributed. This is intentionally not built into the ISO or run after updates. Close ChatGPT, run `python3 tools/patch-chatgpt-native.py status`, then explicitly choose `sudo python3 tools/patch-chatgpt-native.py apply` or `rollback`. A patched vendor file no longer passes the package file-integrity check; reinstalling the properly signed vendor package or rolling back restores the original. Do not patch unrecognized versions or disable package signature checks.
+
+## Qualification
+Build the package recipes in a clean Arch/CachyOS-compatible build environment, verify checksums, sign the resulting packages and test login in a fresh Mango VM. Cover first and subsequent login, font-family change, network and GPU availability, GTK and Firefox controls, Meta+Space with and without existing shortcut, and restore of the backed-up settings. Do not publish production packages or an ISO until the existing release gates are met.
+
+Local source checks completed: rebuilt Mango Stats and ran its sampler; generated all four GTK3/GTK4 light/dark styles from the pinned WhiteSur commit; generated package metadata; tested the preferences helper in a temporary home (including preserving an unrelated shortcut and idempotent Firefox managed block); verified the optional ChatGPT patch byte-for-byte against the known locally modified archive. No live system files were modified during these checks. Full package install and fresh ISO/VM login remain release gates.

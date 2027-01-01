@@ -1,0 +1,37 @@
+pkgname=mango-whitesur-gtk
+pkgver=2027.01.01
+pkgrel=1
+pkgdesc='WhiteSur GTK theme pinned to the Mango desktop qualification revision'
+arch=(any)
+url=https://github.com/vinceliuice/WhiteSur-gtk-theme
+license=(MIT)
+depends=(gtk3)
+makedepends=(git sassc)
+source=("upstream::git+https://github.com/vinceliuice/WhiteSur-gtk-theme.git#commit=d5782652d412137e26fb8ff55b55a5572e4c6995")
+sha256sums=(SKIP)
+build() {
+  local s="$srcdir/upstream/src" color version target
+  # The upstream normal/standard/default variant uses these generated Sass files.
+  cp "$s/sass/_theme-options.scss" "$s/sass/_theme-options-temp.scss"
+  cp "$s/sass/_gtk-base.scss" "$s/sass/_gtk-base-temp.scss"
+  for color in Dark Light; do
+    target="$srcdir/themes/WhiteSur-$color"
+    mkdir -p "$target"
+    printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=WhiteSur-%s\n\n[X-GNOME-Metatheme]\nGtkTheme=WhiteSur-%s\nIconTheme=Cutefish\nButtonLayout=close,minimize,maximize:\n' "$color" "$color" > "$target/index.theme"
+    for version in 3.0 4.0; do
+      mkdir -p "$target/gtk-$version"
+      cp -r "$s/assets/gtk/common-assets/assets" "$target/gtk-$version/"
+      cp "$s/assets/gtk/common-assets/sidebar-assets/"*.png "$target/gtk-$version/assets/"
+      cp -r "$s/assets/gtk/scalable" "$target/gtk-$version/assets/"
+      cp -r "$s/assets/gtk/windows-assets/titlebutton" "$target/gtk-$version/windows-assets"
+      sassc -t expanded "$s/main/gtk-$version/gtk-$color.scss" "$target/gtk-$version/gtk.css"
+      sassc -t expanded "$s/main/gtk-$version/gtk-Dark.scss" "$target/gtk-$version/gtk-dark.css"
+      cp "$s/assets/gtk/thumbnails/thumbnail-$color.png" "$target/gtk-$version/thumbnail.png"
+    done
+  done
+}
+package() {
+  install -d "$pkgdir/usr/share/themes"
+  cp -a "$srcdir/themes/WhiteSur-Dark" "$srcdir/themes/WhiteSur-Light" "$pkgdir/usr/share/themes/"
+  install -Dm644 "$srcdir/upstream/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Apply Mango desktop preferences as the desktop user, never as root."""
+import argparse
+import configparser
+import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--first-login", action="store_true")
+    modes.add_argument("--apply", action="store_true")
+    modes.add_argument("--firefox-only", action="store_true")
+    parser.add_argument("--gtk4", action="store_true", help="opt in to GTK4/libadwaita CSS override")
+    args = parser.parse_args()
+    if os.geteuid() == 0:
+        parser.error("run as the desktop user, not root")
+    if args.first_login and "cutefish" not in os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":"):
+        return
+    home = Path.home()
+    cfg = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+    data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share"))
+    state = Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / "mango-desktop"
+    assets = Path(os.environ.get("MANGO_DEFAULTS_SOURCE", "/usr/share/mango-desktop-defaults"))
+    marker = state / "initialised"
+    backup = state / "backups" / datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    def write(path, content):
+        path = Path(path)
+        if path.is_file() and path.read_text() == content:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        backup.mkdir(parents=True, exist_ok=True)
+        sub = backup / str(path).lstrip("/")
+        sub.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() or path.is_symlink():
+            shutil.copy2(path, sub, follow_symlinks=False)
+        else:
+            sub.with_name(sub.name + ".absent").touch()
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8") as temp:
+            temp.write(content)
+            temp_path = Path(temp.name)
+        os.replace(temp_path, path)
+    def ini(path):
+        c = configparser.ConfigParser(interpolation=None, strict=False)
+        c.optionxform = str
+        if path.exists():
+            c.read(path, encoding="utf-8")
+        return c
+    def save_ini(path, c):
+        from io import StringIO
+        s = StringIO()
+        c.write(s, space_around_delimiters=False)
+        write(path, s.getvalue())
+    def add_block(path, start, end, body, prepend=False):
+        old = path.read_text() if path.exists() else ""
+        if start in old:
+            if end not in old.split(start, 1)[1]:
+                raise RuntimeError(f"Unclosed Mango block in {path}")
+            left, right = old.split(start, 1)
+            old = left + right.split(end, 1)[1]
+        write(path, (body.strip() + "\n\n" + old.strip() + "\n") if prepend else (old.rstrip() + "\n\n" + body.strip() + "\n"))
+    def firefox():
+        for base in (cfg / "mozilla/firefox", home / ".mozilla/firefox"):
+            if not (base / "profiles.ini").is_file():
+                continue
+            profiles = ini(base / "profiles.ini")
+            for section in profiles.sections():
+                if not section.startswith("Profile") or not profiles.has_option(section, "Path"):
+                    continue
+                raw = Path(profiles.get(section, "Path"))
+                profile = base / raw if profiles.get(section, "IsRelative", fallback="1") == "1" else raw
+                if not profile.is_dir() or not profile.resolve().is_relative_to(home.resolve()):
+                    continue
+                add_block(profile / "chrome/userChrome.css", "/* BEGIN Cutefish window controls", "/* END Cutefish window controls */", (assets / "firefox.css").read_text())
+                js = "// BEGIN Mango Firefox preferences\n" + (assets / "firefox.js").read_text() + "// END Mango Firefox preferences"
+                add_block(profile / "user.js", "// BEGIN Mango Firefox preferences", "// END Mango Firefox preferences", js)
+    # Firefox profiles may be created after the first login. Revisit at every login.
+    firefox()
+    if args.firefox_only or (args.first_login and marker.exists()):
+        return
+    explicit = args.apply or args.first_login
+    gtk = cfg / "gtk-3.0/settings.ini"
+    g = ini(gtk)
+    if not g.has_section("Settings"):
+        g.add_section("Settings")
+    settings = {"gtk-theme-name": "WhiteSur-Dark", "gtk-application-prefer-dark-theme": "true", "gtk-decoration-layout": '"close,minimize,maximize:"', "gtk-icon-theme-name": "Cutefish"}
+    if (Path("/usr/share/themes/WhiteSur-Dark").is_dir() or (home / ".themes/WhiteSur-Dark").is_dir()):
+        for key, value in settings.items():
+            if explicit or not g.has_option("Settings", key):
+                g.set("Settings", key, value)
+        save_ini(gtk, g)
+        if explicit or not (cfg / "gtk-3.0/gtk.css").exists():
+            css = '@import url("file:///usr/share/cutefish-services/gtk/gtk-3.0.css");\n'
+            if Path("/usr/share/cutefish-services/gtk/gtk-3.0.css").is_file():
+                add_block(cfg / "gtk-3.0/gtk.css", "/* BEGIN Mango GTK */", "/* END Mango GTK */", "/* BEGIN Mango GTK */\n" + css + "/* END Mango GTK */", prepend=True)
+        if explicit:
+            for schema, key, value in (
+                ("org.gnome.desktop.interface", "gtk-theme", "WhiteSur-Dark"),
+                ("org.gnome.desktop.interface", "color-scheme", "prefer-dark"),
+                ("org.gnome.desktop.wm.preferences", "button-layout", "close,minimize,maximize:"),
+            ):
+                if shutil.which("gsettings"):
+                    result = subprocess.run(["gsettings", "get", schema, key], capture_output=True, text=True)
+                    if result.returncode == 0:
+                        backup.mkdir(parents=True, exist_ok=True)
+                        (backup / ("gsettings-" + key + ".before")).write_text(result.stdout)
+                        subprocess.run(["gsettings", "set", schema, key, value], check=True)
+    if args.gtk4:
+        theme = Path("/usr/share/themes/WhiteSur-Dark/gtk-4.0/gtk.css")
+        if not theme.is_file():
+            raise RuntimeError("Install the WhiteSur package before --gtk4")
+        add_block(cfg / "gtk-4.0/gtk.css", "/* BEGIN Mango GTK4 */", "/* END Mango GTK4 */",
+                  "/* BEGIN Mango GTK4 */\n@import url('file://" + str(theme) + "');\n/* END Mango GTK4 */", prepend=True)
+    comp = cfg / "cutefish/compositor.conf"
+    c = ini(comp)
+    for section in ("CommandShortcuts", "CustomCommands"):
+        if not c.has_section(section):
+            c.add_section(section)
+    if shutil.which("albert"):
+        a = cfg / "albert/config"
+        if explicit or not a.exists():
+            current = ini(a)
+            defaults = ini(assets / "albert.conf")
+            for section in defaults.sections():
+                if not current.has_section(section):
+                    current.add_section(section)
+                for key, value in defaults.items(section):
+                    if explicit or not current.has_option(section, key):
+                        current.set(section, key, value)
+            save_ini(a, current)
+        autostart = cfg / "autostart/albert.desktop"
+        if explicit or not autostart.exists():
+            write(autostart, (assets / "albert.desktop").read_text())
+        commands = c["CustomCommands"]
+        shortcuts = c["CommandShortcuts"]
+        # Never replace another command or take an already-assigned Meta+Space.
+        existing = next((k for k, v in commands.items() if "/usr/bin/albert toggle" in v), None)
+        binding = '"[{\\"action\\":\\"add\\",\\"key\\":\\"space\\",\\"modifiers\\":[\\"Meta\\"],\\"state\\":\\"pressed\\"}]"'
+        if existing is None and not any('space' in v.lower() and 'meta' in v.lower() for v in shortcuts.values()):
+            i = 0
+            while f"custom-{i}" in commands or f"custom-{i}" in shortcuts:
+                i += 1
+            key = f"custom-{i}"
+            shortcuts[key] = binding
+            commands[key] = '"{\\"command\\":\\"/usr/bin/albert toggle\\",\\"name\\":\\"Albert Search\\"}"'
+            save_ini(comp, c)
+    spotify = Path("/usr/share/applications/spotify-launcher.desktop")
+    target = data / "applications/spotify-launcher.desktop"
+    if spotify.is_file() and (explicit or not target.exists()):
+        original = target.read_text() if target.exists() else spotify.read_text()
+        # Change only the main display name; keep actions, arguments, icon and translations.
+        lines = original.splitlines(keepends=True)
+        section = ""
+        for i, line in enumerate(lines):
+            if line.startswith("["):
+                section = line.strip()
+            elif section == "[Desktop Entry]" and line.startswith("Name="):
+                lines[i] = "Name=Spotify\n"
+        write(target, "".join(lines))
+    if args.first_login:
+        write(marker, "Mango desktop defaults v1\n")
+    if backup.exists():
+        print(f"Backups: {backup}")
+
+if __name__ == "__main__":
+    main()

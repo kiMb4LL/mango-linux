@@ -1,0 +1,19 @@
+pkgname=mango-desktop-defaults
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Mango Cutefish desktop preferences and optional launcher integrations'
+arch=(any)
+url=https://github.com/kiMb4LL/mango-linux
+license=(MIT)
+depends=(python mango-stats)
+optdepends=('mango-whitesur-gtk: WhiteSur GTK theme' 'albert: optional compatible keyboard launcher' 'firefox: optional browser controls' 'spotify-launcher: optional desktop name' 'gsettings-desktop-schemas: GTK preferences')
+source=(files/mango-desktop-setup files/mango-desktop-defaults.desktop files/albert.conf files/albert.desktop files/firefox.css files/firefox.js LICENSE)
+sha256sums=('e3972a1e3c40d5b6779cdfdc2bfae0496592035e3d1a5ab5c3a33618e3d8087c' 'dbf599a77ba25da3e9005d99d0d054411090059b537ce7235215e982c885054c' '4f3b537a1ed6132f6c86fa727124d708f0fbf167ad4add9dcd1df710ab12725d' 'eb727f68f5be91586e7b4f0d3f5dc739364c8077c56cbba6a29ef8bffbecb2d4' '835b68190fd736d99af1c8702df9960a8d772b85d2b176f7a9f0205665295a63' '915a71a490c38dcfbc1b9b51fce1e523f84c38a555eded84341919a9a4f84442' 'fb05340f6be6597c6d77d60c1260fbe96d3f390385ce22969b144c3bb21c2725')
+package() {
+  install -Dm755 "$srcdir/mango-desktop-setup" "$pkgdir/usr/bin/mango-desktop-setup"
+  install -Dm644 "$srcdir/mango-desktop-defaults.desktop" "$pkgdir/etc/xdg/autostart/mango-desktop-defaults.desktop"
+  for f in albert.conf albert.desktop firefox.css firefox.js; do
+    install -Dm644 "$srcdir/$f" "$pkgdir/usr/share/$pkgname/$f"
+  done
+  install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

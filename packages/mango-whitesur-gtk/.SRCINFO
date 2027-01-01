@@ -1,0 +1,14 @@
+pkgbase = mango-whitesur-gtk
+	pkgdesc = WhiteSur GTK theme pinned to the Mango desktop qualification revision
+	pkgver = 2027.01.01
+	pkgrel = 1
+	url = https://github.com/vinceliuice/WhiteSur-gtk-theme
+	arch = any
+	license = MIT
+	makedepends = git
+	makedepends = sassc
+	depends = gtk3
+	source = upstream::git+https://github.com/vinceliuice/WhiteSur-gtk-theme.git#commit=d5782652d412137e26fb8ff55b55a5572e4c6995
+	sha256sums = SKIP
+
+pkgname = mango-whitesur-gtk

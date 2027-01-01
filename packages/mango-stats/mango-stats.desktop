@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mango Stats
+Comment=CPU, memory, GPU and network activity
+Exec=/usr/bin/mango-stats-start
+Icon=utilities-system-monitor
+Terminal=false
+StartupNotify=false
+OnlyShowIn=Cutefish;

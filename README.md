@@ -12,6 +12,7 @@ Mango is in development. No production release or installation recommendation ha
 
 - Arch Linux base and carefully selected CachyOS packages
 - Cutefish desktop and applications
+- Native Mango Stats and optional desktop defaults ([desktop integration](docs/DESKTOP-INTEGRATION.md))
 - Btrfs snapshots and Limine boot recovery
 - Signed Mango packages and repository metadata, distributed via versioned GitHub Releases
 - Hardware-aware installation and optional gaming packages

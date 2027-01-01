@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Albert
+Comment=Application launcher
+Exec=albert --platform xcb
+Icon=albert
+Terminal=false
+StartupNotify=false
+OnlyShowIn=Cutefish;

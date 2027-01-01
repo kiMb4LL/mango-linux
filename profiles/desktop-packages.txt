@@ -1,0 +1,6 @@
+# Mango build input: include these reviewed packages in the next candidate ISO.
+mango-stats
+mango-desktop-defaults
+mango-whitesur-gtk
+# Albert is optional and its modified build must not be redistributed.
+# Firefox, Spotify and ChatGPT remain optional apps.

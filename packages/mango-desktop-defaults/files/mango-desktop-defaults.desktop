@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mango Desktop Defaults
+Exec=/usr/bin/mango-desktop-setup --first-login
+Terminal=false
+StartupNotify=false
+OnlyShowIn=Cutefish;
